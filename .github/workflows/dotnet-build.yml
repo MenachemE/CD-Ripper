@@ -1,0 +1,45 @@
+name: .NET 10 CD Ripper CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: msbuild
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore src/CDRipper.App/CDRipper.App.csproj
+
+      - name: Build the app
+        run: dotnet build src/CDRipper.App/CDRipper.App.csproj -c Release /p:DeployOnBuild=false
+
+      - name: Run tests
+        run: dotnet test tests/CDRipper.Tests/CDRipper.Tests.csproj -c Release --no-build --verbosity=normal
+
+      - name: Publish installer
+        if: success()
+        run: |
+          .\Build.cmd
+        working-directory: /c/Users/Menachem/Desktop/CD-Ripper-Source
+
+      - name: Upload installer artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CDRipper-Setup
+          path: artifacts\CD-Ripper-Setup-1.0.0.exe
