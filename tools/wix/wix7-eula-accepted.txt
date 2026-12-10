@@ -1,3 +1,0 @@
-WiX Toolset 7 OSMF EULA accepted through the official MSBuild AcceptEula target.
-Accepted for this extracted source tree at: 2026-12-09T17:32:42.4262790-08:00
-Terms: https://docs.firegiant.com/wix/osmf/
