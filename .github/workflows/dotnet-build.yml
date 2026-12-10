@@ -30,7 +30,7 @@ jobs:
       - name: Publish installer
         if: success()
         run: |
-          .\Build.cmd
+          cmd /c Build.cmd
         working-directory: /c/Users/Menachem/Desktop/CD-Ripper-Source
 
       - name: Upload installer artifact
