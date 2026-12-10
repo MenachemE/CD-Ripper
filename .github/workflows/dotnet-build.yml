@@ -10,10 +10,6 @@ jobs:
   build:
     runs-on: windows-latest
 
-    defaults:
-      run:
-        shell: msbuild
-
     steps:
       - uses: actions/checkout@v4
 
