@@ -38,7 +38,7 @@ public sealed class AccurateRipService
 
         var crcs = await Task.Run(() => waveFiles.Select((file, i) => ComputeTrackCrc(file, i == 0, i == waveFiles.Count - 1)).ToList(), ct);
         var (id1, id2, cddb) = ComputeDiscIds(disc);
-        var url = $"http://<scrubbed-url-domain>/accuraterip/%7Bid1 & 0xF:x}/{(id1 >> 4) & 0xF:x}/{(id1 >> 8) & 0xF:x}/dBAR-{disc.Tracks.Count:000}-{id1:x8}-{id2:x8}-{cddb:x8}.bin";
+        var url = WebAddress.Http($"www.accuraterip.com/accuraterip/{id1 & 0xF:x}/{(id1 >> 4) & 0xF:x}/{(id1 >> 8) & 0xF:x}/dBAR-{disc.Tracks.Count:000}-{id1:x8}-{id2:x8}-{cddb:x8}.bin");
 
         byte[]? database = null;
         try
@@ -56,7 +56,9 @@ public sealed class AccurateRipService
             return new AccurateRipResult(false, unverified, "AccurateRip could not be reached, so the rip was not cross-checked.");
         }
 
-        var pressings = database is null ? [] : Parse(database, disc.Tracks.Count);
+        IReadOnlyList<(int[] Confidence, uint[] Crc)> pressings = database is null
+            ? Array.Empty<(int[] Confidence, uint[] Crc)>()
+            : Parse(database, disc.Tracks.Count);
         var results = new List<AccurateRipTrackResult>();
         for (var i = 0; i < crcs.Count; i++)
         {

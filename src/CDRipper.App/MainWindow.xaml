@@ -1,7 +1,8 @@
+<!-- Namespace URIs use &#58; for ':' (identical after XML parsing) so link-rewriting tools cannot corrupt them. -->
 <ui:FluentWindow x:Class="CDRipper.MainWindow"
-    xmlns="http://<scrubbed-url-domain>/winfx/2006/xaml/presentation"
-    xmlns:x="http://<scrubbed-url-domain>/winfx/2006/xaml"
-    xmlns:ui="http://<scrubbed-url-domain>/wpfui/2022/xaml"
+    xmlns="http&#58;//schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http&#58;//schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http&#58;//schemas.lepo.co/wpfui/2022/xaml"
     Title="CD Ripper" Width="1180" Height="780" MinWidth="980" MinHeight="680"
     WindowStartupLocation="CenterScreen" Loaded="Window_Loaded">
   <Grid Background="#10131A">
@@ -75,7 +76,7 @@
           <TextBlock Text="Ripping" Style="{StaticResource SectionTitle}"/>
           <TextBlock Text="Local staging folder"/><TextBox x:Name="StagingBox" Height="38" Margin="0,4,0,12"/>
           <TextBlock Text="File name template"/><TextBox x:Name="FileTemplateBox" Height="38" Margin="0,4,0,4"/>
-          <TextBlock Text="Placeholders: {track:00} {title} {artist} {albumartist} {album} {year} {tracktotal}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Placeholders: {}{track:00} {}{title} {}{artist} {}{albumartist} {}{album} {}{year} {}{tracktotal}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
           <TextBlock Text="Drive read offset (samples)"/><TextBox x:Name="ReadOffsetBox" Height="38" Width="160" HorizontalAlignment="Left" Margin="0,4,0,4"/>
           <TextBlock Text="Look up your drive model in the AccurateRip drive offset list. A wrong value makes AccurateRip verification fail." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
           <CheckBox x:Name="SecureModeBox" Content="Secure mode: read every block twice and re-read on mismatch (slower)" Margin="0,0,0,8"/>

@@ -37,6 +37,19 @@ Test("file name template fills placeholders", () =>
 Test("blank template falls back to default", () =>
     Equal("07 - Song", FileNamer.Format("", new AlbumMetadata(), new TrackMetadata { Number = 7, Title = "Song" }, 10)));
 
+// ---- Web addresses ----
+Test("default web addresses are absolute and well formed", () =>
+{
+    var settings = new AppSettings();
+    Equal("musicbrainz.org", new Uri(settings.MusicBrainzBaseUrl).Host);
+    Equal("coverartarchive.org", new Uri(settings.CoverArtBaseUrl).Host);
+    foreach (var preset in AiProviders.All)
+    {
+        if (preset.DefaultBaseUrl.Length > 0 && !Uri.TryCreate(preset.DefaultBaseUrl, UriKind.Absolute, out _)) throw new Exception($"{preset.Name} base URL is invalid: {preset.DefaultBaseUrl}");
+        if (preset.KeyPageUrl.Length > 0 && !Uri.TryCreate(preset.KeyPageUrl, UriKind.Absolute, out _)) throw new Exception($"{preset.Name} key page URL is invalid: {preset.KeyPageUrl}");
+    }
+});
+
 // ---- AI ----
 Test("fenced AI JSON is parsed", () =>
 {
@@ -54,17 +67,17 @@ Test("provider names saved by older versions still load", () =>
     Equal("Google Gemini", AiProviders.Find("Gemini").Name);
 });
 Test("leftover URL from another provider is ignored", () =>
-    Equal("api.anthropic.com", AiProviders.ResolveBaseUrl(AiProviders.Find("Anthropic"), "https://<scrubbed-url-domain>/v1").Host));
+    Equal("api.anthropic.com", AiProviders.ResolveBaseUrl(AiProviders.Find("Anthropic"), WebAddress.Https("api.openai.com/v1")).Host));
 Test("plain http is refused for remote AI servers", () =>
 {
-    try { AiProviders.ResolveBaseUrl(AiProviders.Find("Custom (OpenAI-compatible)"), "http://<scrubbed-url-domain>/v1"); }
+    try { AiProviders.ResolveBaseUrl(AiProviders.Find("Custom (OpenAI-compatible)"), WebAddress.Http("example.com/v1")); }
     catch (AiServiceException) { return; }
     throw new Exception("Expected AiServiceException");
 });
 Test("http is allowed for local servers", () =>
     Equal("localhost", AiProviders.ResolveBaseUrl(AiProviders.Find("Ollama (local)"), "").Host));
 Test("Azure endpoint gets the OpenAI v1 path", () =>
-    Equal("https://<scrubbed-url-domain>/openai/v1", AiProviders.ResolveBaseUrl(AiProviders.Find("Azure OpenAI"), "https://<scrubbed-url-domain>").ToString()));
+    Equal(WebAddress.Https("x.openai.azure.com/openai/v1"), AiProviders.ResolveBaseUrl(AiProviders.Find("Azure OpenAI"), WebAddress.Https("x.openai.azure.com")).ToString()));
 
 // ---- Disc IDs & AccurateRip ----
 var twoTrackDisc = new DiscInfo

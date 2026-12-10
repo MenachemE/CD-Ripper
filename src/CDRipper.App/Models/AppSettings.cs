@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using System.IO;
+using CDRipper.Services;
 
 namespace CDRipper.Models;
 
@@ -13,8 +14,8 @@ public sealed class AppSettings
     public string ProtectedApiKey { get; set; } = "";
     [JsonIgnore] public string ApiKey { get; set; } = "";
 
-    public string MusicBrainzBaseUrl { get; set; } = "https://<scrubbed-url-domain>";
-    public string CoverArtBaseUrl { get; set; } = "https://<scrubbed-url-domain>";
+    public string MusicBrainzBaseUrl { get; set; } = WebAddress.Https("musicbrainz.org");
+    public string CoverArtBaseUrl { get; set; } = WebAddress.Https("coverartarchive.org");
     public string ContactEmail { get; set; } = "";
 
     public string NfsServer { get; set; } = "";

@@ -17,26 +17,26 @@ public static class AiProviders
 {
     public static IReadOnlyList<AiProviderPreset> All { get; } =
     [
-        new("OpenAI", AiApiKind.OpenAiCompatible, "https://<scrubbed-url-domain>/v1", "gpt-4.1-mini", true,
-            "https://<scrubbed-url-domain>/api-keys", "Paste an OpenAI API key. Leave the base URL blank."),
-        new("Anthropic", AiApiKind.Anthropic, "https://<scrubbed-url-domain>", "claude-sonnet-4-5", true,
-            "https://<scrubbed-url-domain>/settings/keys", "Paste an Anthropic (Claude) API key. Leave the base URL blank."),
-        new("Google Gemini", AiApiKind.Gemini, "https://<scrubbed-url-domain>/v1beta", "gemini-2.5-flash", true,
-            "https://<scrubbed-url-domain>/apikey", "Paste a Google AI Studio API key. Leave the base URL blank."),
+        new("OpenAI", AiApiKind.OpenAiCompatible, WebAddress.Https("api.openai.com/v1"), "gpt-4.1-mini", true,
+            WebAddress.Https("platform.openai.com/api-keys"), "Paste an OpenAI API key. Leave the base URL blank."),
+        new("Anthropic", AiApiKind.Anthropic, WebAddress.Https("api.anthropic.com"), "claude-sonnet-4-5", true,
+            WebAddress.Https("console.anthropic.com/settings/keys"), "Paste an Anthropic (Claude) API key. Leave the base URL blank."),
+        new("Google Gemini", AiApiKind.Gemini, WebAddress.Https("generativelanguage.googleapis.com/v1beta"), "gemini-2.5-flash", true,
+            WebAddress.Https("aistudio.google.com/apikey"), "Paste a Google AI Studio API key. Leave the base URL blank."),
         new("Azure OpenAI", AiApiKind.AzureOpenAi, "", "", true,
-            "https://<scrubbed-url-domain>", "Enter your resource endpoint (https://<scrubbed-url-domain>), the key, and your deployment name as the model."),
-        new("Mistral", AiApiKind.OpenAiCompatible, "https://<scrubbed-url-domain>/v1", "", true,
-            "https://<scrubbed-url-domain>/api-keys", "Paste a Mistral API key, then use Test connection to pick a vision model."),
-        new("xAI (Grok)", AiApiKind.OpenAiCompatible, "https://<scrubbed-url-domain>/v1", "", true,
-            "https://<scrubbed-url-domain>", "Paste an xAI API key, then use Test connection to pick a vision model."),
-        new("Groq", AiApiKind.OpenAiCompatible, "https://<scrubbed-url-domain>/openai/v1", "", true,
-            "https://<scrubbed-url-domain>/keys", "Paste a Groq API key, then use Test connection to pick a vision model."),
-        new("OpenRouter", AiApiKind.OpenAiCompatible, "https://<scrubbed-url-domain>/api/v1", "", true,
-            "https://<scrubbed-url-domain>/keys", "One OpenRouter key gives access to many providers. Use Test connection to pick a vision model."),
-        new("Ollama (local)", AiApiKind.OpenAiCompatible, "http://<scrubbed-url-domain>/v1", "", false,
-            "https://<scrubbed-url-domain>/download", "Free and private: runs on this PC. Install Ollama, pull a vision model, then use Test connection. No key needed."),
-        new("LM Studio (local)", AiApiKind.OpenAiCompatible, "http://<scrubbed-url-domain>/v1", "", false,
-            "https://<scrubbed-url-domain>", "Free and private: start LM Studio's local server with a vision model loaded. No key needed."),
+            WebAddress.Https("ai.azure.com"), "Enter your resource endpoint (YOUR-RESOURCE.openai.azure.com, with https in front), the key, and your deployment name as the model."),
+        new("Mistral", AiApiKind.OpenAiCompatible, WebAddress.Https("api.mistral.ai/v1"), "", true,
+            WebAddress.Https("console.mistral.ai/api-keys"), "Paste a Mistral API key, then use Test connection to pick a vision model."),
+        new("xAI (Grok)", AiApiKind.OpenAiCompatible, WebAddress.Https("api.x.ai/v1"), "", true,
+            WebAddress.Https("console.x.ai"), "Paste an xAI API key, then use Test connection to pick a vision model."),
+        new("Groq", AiApiKind.OpenAiCompatible, WebAddress.Https("api.groq.com/openai/v1"), "", true,
+            WebAddress.Https("console.groq.com/keys"), "Paste a Groq API key, then use Test connection to pick a vision model."),
+        new("OpenRouter", AiApiKind.OpenAiCompatible, WebAddress.Https("openrouter.ai/api/v1"), "", true,
+            WebAddress.Https("openrouter.ai/keys"), "One OpenRouter key gives access to many providers. Use Test connection to pick a vision model."),
+        new("Ollama (local)", AiApiKind.OpenAiCompatible, WebAddress.Http("localhost:11434/v1"), "", false,
+            WebAddress.Https("ollama.com/download"), "Free and private: runs on this PC. Install Ollama, pull a vision model, then use Test connection. No key needed."),
+        new("LM Studio (local)", AiApiKind.OpenAiCompatible, WebAddress.Http("localhost:1234/v1"), "", false,
+            WebAddress.Https("lmstudio.ai"), "Free and private: start LM Studio's local server with a vision model loaded. No key needed."),
         new("Custom (OpenAI-compatible)", AiApiKind.OpenAiCompatible, "", "", false,
             "", "Any server that speaks the OpenAI chat completions API. Enter its base URL (ending in /v1)."),
     ];
@@ -65,13 +65,13 @@ public static class AiProviders
 
         if (value.Length == 0)
             throw new AiServiceException(preset.Kind == AiApiKind.AzureOpenAi
-                ? "Enter your Azure OpenAI endpoint in Settings, e.g. https://<scrubbed-url-domain>"
+                ? "Enter your Azure OpenAI endpoint in Settings, for example YOUR-RESOURCE.openai.azure.com with https in front."
                 : "Enter the AI server's base URL in Settings.");
 
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new AiServiceException($"\"{value}\" is not a valid web address.");
         if (uri.Scheme == Uri.UriSchemeHttp && !uri.IsLoopback)
-            throw new AiServiceException("For safety the AI address must start with <scrubbed-url-domain>. Plain http:// is only allowed for servers on this PC (localhost), such as Ollama.");
+            throw new AiServiceException("For safety the AI address must use HTTPS. Plain HTTP is only allowed for servers on this PC (localhost), such as Ollama.");
 
         if (preset.Kind == AiApiKind.AzureOpenAi && !uri.AbsolutePath.Contains("/openai", StringComparison.OrdinalIgnoreCase))
             uri = new Uri(uri.GetLeftPart(UriPartial.Authority) + "/openai/v1");
