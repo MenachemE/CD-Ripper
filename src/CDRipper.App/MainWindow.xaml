@@ -1,93 +1,405 @@
-<!-- Namespace URIs use &#58; for ':' (identical after XML parsing) so link-rewriting tools cannot corrupt them. -->
-<ui:FluentWindow x:Class="CDRipper.MainWindow"
-    xmlns="http&#58;//schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http&#58;//schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:ui="http&#58;//schemas.lepo.co/wpfui/2022/xaml"
-    Title="CD Ripper" Width="1180" Height="780" MinWidth="980" MinHeight="680"
-    WindowStartupLocation="CenterScreen" Loaded="Window_Loaded">
-  <Grid Background="#10131A">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Border Background="#141925" BorderBrush="#273044" BorderThickness="0,0,1,0">
-      <Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <StackPanel Margin="4,12,4,36"><Border Width="52" Height="52" CornerRadius="16" Background="#7657FF" HorizontalAlignment="Left"><TextBlock Text="♫" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="CD Ripper" FontSize="25" FontWeight="SemiBold" Margin="0,14,0,4"/><TextBlock Text="AI-assisted audio archiving" Style="{StaticResource Caption}"/></StackPanel>
-        <StackPanel Grid.Row="1">
-          <Button x:Name="RipNav" Content="  Rip a CD" Height="48" Margin="0,0,0,8" HorizontalContentAlignment="Left" Click="RipNav_Click"/>
-          <Button x:Name="SettingsNav" Content="  Settings" Height="48" Margin="0,0,0,8" HorizontalContentAlignment="Left" Click="SettingsNav_Click"/>
-          <Button x:Name="AboutNav" Content="  About" Height="48" HorizontalContentAlignment="Left" Click="AboutNav_Click"/>
-        </StackPanel>
-        <StackPanel Grid.Row="2"><TextBlock Text="LOCAL • PRIVATE • YOUR CONFIG" FontSize="10" Foreground="#7F8BA3"/><TextBlock Text="Version 1.0.0" Margin="0,5,0,0" Style="{StaticResource Caption}"/></StackPanel>
-      </Grid>
-    </Border>
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="CDRipper.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:CDRipper.Models"
+    Title="CD Ripper">
 
-    <Grid Grid.Column="1">
-      <Grid x:Name="RipView" Margin="34,26">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <DockPanel><StackPanel><TextBlock Text="Rip a CD" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Photo first, then insert the disc. The app guides every step." Style="{StaticResource Caption}"/></StackPanel><Button Content="Cancel" Width="96" Height="36" HorizontalAlignment="Right" Click="Cancel_Click"/></DockPanel>
-        <Grid Grid.Row="1" Margin="0,22,0,20"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <StackPanel Grid.Column="0"><TextBlock Text="1  COVER PHOTO" Foreground="#A98BFF" FontWeight="SemiBold"/><Border Height="3" Background="#7657FF" Margin="0,8,8,0"/></StackPanel>
-          <StackPanel Grid.Column="1"><TextBlock Text="2  AI METADATA" Foreground="#A9B4C7" FontWeight="SemiBold"/><Border Height="3" Background="#344056" Margin="0,8,8,0"/></StackPanel>
-          <StackPanel Grid.Column="2"><TextBlock Text="3  INSERT + REVIEW" Foreground="#A9B4C7" FontWeight="SemiBold"/><Border Height="3" Background="#344056" Margin="0,8,8,0"/></StackPanel>
-          <StackPanel Grid.Column="3"><TextBlock Text="4  RIP + VERIFY" Foreground="#A9B4C7" FontWeight="SemiBold"/><Border Height="3" Background="#344056" Margin="0,8,0,0"/></StackPanel>
-        </Grid>
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-          <StackPanel>
-            <Border Style="{StaticResource CardStyle}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Border Width="220" Height="220" CornerRadius="16" Background="#0B0E14" ClipToBounds="True"><Grid><Image x:Name="CoverPreview" Stretch="UniformToFill"/><TextBlock x:Name="CoverPlaceholder" Text="Cover photo" Foreground="#6F7C94" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border>
-              <StackPanel Grid.Column="1" Margin="26,0,0,0"><TextBlock Text="Start with the cover" Style="{StaticResource SectionTitle}"/><TextBlock Text="Before inserting the CD, photograph the front cover or choose an existing image. The image is resized and stripped of location data, and is sent only when you click Analyze." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,18"/>
-                <WrapPanel><Button Content="Choose photo" Width="130" Height="42" Margin="0,0,10,10" Click="ChoosePhoto_Click"/><Button Content="Open Camera" Width="130" Height="42" Margin="0,0,10,10" Click="OpenCamera_Click"/><Button x:Name="AnalyzeButton" Content="Analyze with AI" Width="150" Height="42" Margin="0,0,0,10" Click="Analyze_Click"/></WrapPanel>
-                <TextBlock x:Name="PhotoPathText" Text="No photo selected" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}"/><TextBlock x:Name="AiStatusText" Margin="0,12,0,0" Foreground="#6EDBB4" TextWrapping="Wrap"/>
-              </StackPanel></Grid></Border>
+  <Grid x:Name="RootGrid" Loaded="RootGrid_Loaded">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
 
-            <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Insert and read the disc" Style="{StaticResource SectionTitle}"/><TextBlock Text="After the cover has been captured, insert the audio CD. Official disc metadata is preferred; AI text fills only missing fields." Style="{StaticResource Caption}" Margin="0,0,0,14"/>
-              <WrapPanel><ComboBox x:Name="DriveCombo" Width="120" Height="40" Margin="0,0,10,10"/><Button Content="Refresh drives" Width="125" Height="40" Margin="0,0,10,10" Click="RefreshDrives_Click"/><Button x:Name="ReadDiscButton" Content="Read disc + match" Width="160" Height="40" Margin="0,0,0,10" Click="ReadDisc_Click"/></WrapPanel><TextBlock x:Name="DiscStatusText" Style="{StaticResource Caption}"/>
-            </StackPanel></Border>
+    <!-- Custom title bar -->
+    <Grid x:Name="AppTitleBar" Padding="16,0,140,0">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <FontIcon Glyph="&#xE8D6;" FontSize="14" />
+        <TextBlock Text="CD Ripper" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Grid>
 
-            <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Review album details" Style="{StaticResource SectionTitle}"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                <StackPanel Margin="0,0,10,12"><TextBlock Text="Artist"/><TextBox x:Name="ArtistBox" Height="38"/></StackPanel><StackPanel Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Album"/><TextBox x:Name="AlbumBox" Height="38"/></StackPanel>
-                <StackPanel Grid.Row="1" Margin="0,0,10,12"><TextBlock Text="Date"/><TextBox x:Name="DateBox" Height="38"/></StackPanel><StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Label"/><TextBox x:Name="LabelBox" Height="38"/></StackPanel>
-                <StackPanel Grid.Row="2" Margin="0,0,10,12"><TextBlock Text="Catalog number"/><TextBox x:Name="CatalogBox" Height="38"/></StackPanel><StackPanel Grid.Row="2" Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Barcode"/><TextBox x:Name="BarcodeBox" Height="38"/></StackPanel>
+    <NavigationView
+        x:Name="Nav"
+        Grid.Row="1"
+        PaneDisplayMode="Left"
+        IsBackButtonVisible="Collapsed"
+        IsSettingsVisible="True"
+        OpenPaneLength="220"
+        IsPaneOpen="False"
+        SelectionChanged="Nav_SelectionChanged">
+      <NavigationView.MenuItems>
+        <NavigationViewItem x:Name="RipNavItem" Content="Rip a CD" Tag="rip">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE8D6;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+        <NavigationViewItem Content="About" Tag="about">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE946;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
+      </NavigationView.MenuItems>
+
+      <Grid>
+        <!-- ============================ RIP ============================ -->
+        <ScrollViewer x:Name="RipPage" VerticalScrollBarVisibility="Auto">
+          <StackPanel MaxWidth="1100" Padding="32,16,32,40" Spacing="16">
+
+            <InfoBar x:Name="Notice" IsOpen="False" IsClosable="True" />
+
+            <InfoBar
+                Title="Set up AI cover reading"
+                Message="Choose an AI provider and paste a key, or pick a free local option such as Ollama."
+                Severity="Informational"
+                IsClosable="True"
+                IsOpen="{x:Bind ViewModel.SetupHintOpen, Mode=TwoWay}">
+              <InfoBar.ActionButton>
+                <Button Content="Open settings" Click="OpenSettings_Click" />
+              </InfoBar.ActionButton>
+            </InfoBar>
+
+            <!-- Hero: cover art + album identity, tinted with the cover's colour -->
+            <Grid CornerRadius="12" Padding="24" ColumnSpacing="28" Background="{x:Bind ViewModel.HeroBrush, Mode=OneWay}"
+                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+
+              <Border
+                  Width="220" Height="220" CornerRadius="8"
+                  Background="{ThemeResource LayerFillColorAltBrush}"
+                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                  AllowDrop="True" DragOver="Cover_DragOver" Drop="Cover_Drop">
+                <Grid>
+                  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10"
+                              Visibility="{x:Bind ViewModel.CoverPlaceholderVisibility, Mode=OneWay}">
+                    <FontIcon Glyph="&#xE722;" FontSize="32" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="Drop cover photos here" Style="{StaticResource HintTextStyle}" TextAlignment="Center" />
+                  </StackPanel>
+                  <Image Source="{x:Bind ViewModel.CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
+                </Grid>
+              </Border>
+
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                <TextBlock Text="{x:Bind ViewModel.HeroEyebrow, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" CharacterSpacing="80" />
+                <TextBlock Text="{x:Bind ViewModel.HeroTitle, Mode=OneWay}" Style="{StaticResource TitleLargeTextBlockStyle}"
+                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind ViewModel.HeroSubtitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind ViewModel.HeroDetails, Mode=OneWay}" Style="{StaticResource BodyTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" Margin="0,4,0,0" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,20,0,0">
+                  <Button Click="ChoosePhotos_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <FontIcon Glyph="&#xE8B9;" FontSize="14" />
+                      <TextBlock Text="Choose photos" />
+                    </StackPanel>
+                  </Button>
+                  <Button Click="OpenCamera_Click" ToolTipService.ToolTip="Open the Windows Camera app">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <FontIcon Glyph="&#xE722;" FontSize="14" />
+                      <TextBlock Text="Camera" />
+                    </StackPanel>
+                  </Button>
+                  <Button Click="Analyze_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <FontIcon Glyph="&#xE721;" FontSize="14" />
+                      <TextBlock Text="Read cover with AI" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+                <TextBlock Text="{x:Bind ViewModel.PhotoSummary, Mode=OneWay}" Style="{StaticResource HintTextStyle}" Margin="0,8,0,0" />
+                <TextBlock Text="{x:Bind ViewModel.AiStatus, Mode=OneWay}" Style="{StaticResource HintTextStyle}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Progress through the workflow -->
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition />
+              </Grid.ColumnDefinitions>
+              <StackPanel Opacity="{x:Bind ViewModel.Step1Opacity, Mode=OneWay}" Spacing="6">
+                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                <TextBlock Text="1  Cover" Style="{StaticResource CaptionTextBlockStyle}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Opacity="{x:Bind ViewModel.Step2Opacity, Mode=OneWay}" Spacing="6">
+                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                <TextBlock Text="2  Disc" Style="{StaticResource CaptionTextBlockStyle}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Opacity="{x:Bind ViewModel.Step3Opacity, Mode=OneWay}" Spacing="6">
+                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                <TextBlock Text="3  Review" Style="{StaticResource CaptionTextBlockStyle}" />
+              </StackPanel>
+              <StackPanel Grid.Column="3" Opacity="{x:Bind ViewModel.Step4Opacity, Mode=OneWay}" Spacing="6">
+                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                <TextBlock Text="4  Rip and verify" Style="{StaticResource CaptionTextBlockStyle}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Disc -->
+            <Border Style="{StaticResource CardStyle}">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                  <TextBlock Text="Disc" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                  <TextBlock Text="{x:Bind ViewModel.DiscStatus, Mode=OneWay}" Style="{StaticResource HintTextStyle}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <ComboBox ItemsSource="{x:Bind ViewModel.Drives}" SelectedItem="{x:Bind ViewModel.SelectedDrive, Mode=TwoWay}"
+                            PlaceholderText="Drive" MinWidth="90" />
+                  <Button Click="RefreshDrives_Click" ToolTipService.ToolTip="Refresh drives" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+                    <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                  </Button>
+                  <Button Content="Read disc" Click="ReadDisc_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+                </StackPanel>
               </Grid>
-              <DataGrid x:Name="TracksGrid" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" MinHeight="140" MaxHeight="280" Margin="0,8,0,14"><DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding Number}" Width="52" IsReadOnly="True"/><DataGridTextColumn Header="Title" Binding="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Width="*"/><DataGridTextColumn Header="Artist" Binding="{Binding Artist, UpdateSourceTrigger=PropertyChanged}" Width="200"/><DataGridTextColumn Header="Length" Binding="{Binding Duration}" Width="80" IsReadOnly="True"/><DataGridTextColumn Header="Verified" Binding="{Binding Verification}" Width="220" IsReadOnly="True"/></DataGrid.Columns></DataGrid>
-              <TextBlock x:Name="MetadataSourceText" Style="{StaticResource Caption}"/>
-            </StackPanel></Border>
+            </Border>
 
-            <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Rip, verify and export" Style="{StaticResource SectionTitle}"/><TextBlock Text="Tracks are read to a local staging folder, checked against AccurateRip, encoded and tagged, then copied to NFS through a verified temporary directory. A rip.log and album.cue are saved with the album." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,14"/><ProgressBar x:Name="RipProgress" Height="12" Minimum="0" Maximum="100"/><TextBlock x:Name="RipStatusText" Margin="0,10,0,12" Text="Ready when the disc and metadata are loaded." Style="{StaticResource Caption}" TextWrapping="Wrap"/><Button x:Name="StartRipButton" Content="Start rip" Width="180" Height="46" HorizontalAlignment="Left" Click="StartRip_Click"/></StackPanel></Border>
+            <!-- Album details -->
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="12">
+                <Grid>
+                  <TextBlock Text="Album details" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                  <TextBlock Text="{x:Bind ViewModel.SourceSummary, Mode=OneWay}" Style="{StaticResource HintTextStyle}"
+                             HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+                <Grid ColumnSpacing="12" RowSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition />
+                  </Grid.RowDefinitions>
+                  <TextBox Header="Album artist" Text="{x:Bind ViewModel.Artist, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="1" Header="Album" Text="{x:Bind ViewModel.Album, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="2" Header="Date" PlaceholderText="YYYY or YYYY-MM-DD" Text="{x:Bind ViewModel.Date, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Row="1" Header="Label" Text="{x:Bind ViewModel.Label, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Header="Catalog number" Text="{x:Bind ViewModel.CatalogNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Row="1" Grid.Column="2" Header="Barcode" Text="{x:Bind ViewModel.Barcode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <Grid Padding="12,8,12,0" ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="36" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="210" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="#" Style="{StaticResource HintTextStyle}" />
+                  <TextBlock Grid.Column="1" Text="Title" Style="{StaticResource HintTextStyle}" />
+                  <TextBlock Grid.Column="2" Text="Track artist" Style="{StaticResource HintTextStyle}" />
+                  <TextBlock Grid.Column="3" Text="Length" Style="{StaticResource HintTextStyle}" />
+                  <TextBlock Grid.Column="4" Text="Verified" Style="{StaticResource HintTextStyle}" />
+                </Grid>
+                <ListView ItemsSource="{x:Bind ViewModel.Tracks}" SelectionMode="None" MaxHeight="460">
+                  <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                  </ListView.ItemContainerStyle>
+                  <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="models:TrackMetadata">
+                      <Grid ColumnSpacing="12" Padding="0,4">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="36" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="200" />
+                          <ColumnDefinition Width="56" />
+                          <ColumnDefinition Width="210" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Number}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <TextBox Grid.Column="1" PlaceholderText="Title" Text="{x:Bind Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" PlaceholderText="Same as album" Text="{x:Bind Artist, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Column="3" Text="{x:Bind Duration, Mode=OneWay}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Grid.Column="4" Text="{x:Bind Verification, Mode=OneWay}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListView.ItemTemplate>
+                </ListView>
+              </StackPanel>
+            </Border>
+
+            <!-- Rip -->
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="12">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Rip and verify" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.RipStatus, Mode=OneWay}" Style="{StaticResource HintTextStyle}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Content="Cancel" Click="Cancel_Click" Visibility="{x:Bind ViewModel.CancelVisibility, Mode=OneWay}" />
+                    <Button Style="{StaticResource AccentButtonStyle}" Click="Rip_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE768;" FontSize="14" />
+                        <TextBlock Text="Start rip" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+                <ProgressBar Value="{x:Bind ViewModel.Progress, Mode=OneWay}" Maximum="100" />
+                <ToggleSwitch Header="Batch mode"
+                              OnContent="Eject when done, then rip each new disc that MusicBrainz recognises"
+                              OffContent="One disc at a time"
+                              IsOn="{x:Bind ViewModel.BatchMode, Mode=TwoWay}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ========================== SETTINGS ========================== -->
+        <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel MaxWidth="900" Padding="32,16,32,40" Spacing="8">
+            <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,8" />
+            <InfoBar x:Name="SettingsNotice" IsOpen="False" IsClosable="True" />
+
+            <TextBlock Text="AI cover reading" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="14">
+                <ComboBox x:Name="ProviderCombo" Header="Provider" MinWidth="320" SelectionChanged="ProviderCombo_SelectionChanged" />
+                <TextBlock x:Name="ProviderHint" Style="{StaticResource HintTextStyle}" />
+                <PasswordBox x:Name="ApiKeyBox" Header="API key (encrypted for your Windows account)" HorizontalAlignment="Left" Width="560" />
+                <AutoSuggestBox x:Name="ModelBox" Header="Vision model" HorizontalAlignment="Left" Width="560"
+                                TextChanged="ModelBox_TextChanged" SuggestionChosen="ModelBox_SuggestionChosen" />
+                <TextBox x:Name="BaseUrlBox" Header="Base URL (leave blank for the provider's default)" HorizontalAlignment="Left" Width="560" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Test connection" Click="TestAi_Click" />
+                  <Button x:Name="GetKeyButton" Content="Get an API key" Click="GetKey_Click" />
+                </StackPanel>
+                <TextBlock x:Name="AiTestText" Style="{StaticResource HintTextStyle}" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Ripping" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="14">
+                <ToggleSwitch x:Name="SecureModeToggle" Header="Secure mode" OnContent="Read every block twice and re-read on mismatch (slower, safer)" OffContent="Burst mode (fast)" />
+                <ToggleSwitch x:Name="C2Toggle" Header="Use C2 error pointers"
+                              OnContent="Trust the drive's error reports: read once when the drive reports no errors (faster)"
+                              OffContent="Off (recommended unless your drive's C2 reporting is known to be accurate)" />
+                <ToggleSwitch x:Name="VerifyArToggle" Header="Verify with AccurateRip" OnContent="Compare each track with other people's rips of the same CD" OffContent="Off" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <NumberBox x:Name="ReadOffsetBox" Header="Drive read offset (samples)" Minimum="-3000" Maximum="3000" SmallChange="1"
+                             SpinButtonPlacementMode="Compact" Width="220" />
+                  <Button x:Name="DetectOffsetButton" Content="Detect" Click="DetectOffset_Click" VerticalAlignment="Bottom"
+                          ToolTipService.ToolTip="Insert a popular CD first. CD Ripper reads one track and finds the offset that matches AccurateRip." />
+                </StackPanel>
+                <TextBlock x:Name="OffsetStatusText" Style="{StaticResource HintTextStyle}"
+                           Text="Insert a popular, mass-market CD and select Detect. Without the right offset, AccurateRip checks show 'no match'." />
+                <ToggleSwitch x:Name="HiddenTrackToggle" Header="Hidden track before track 1"
+                              OnContent="Save it as track 00 when the disc has one (not every drive can read it)" OffContent="Ignore it" />
+                <ComboBox x:Name="FormatCombo" Header="Output format" MinWidth="220" SelectionChanged="FormatCombo_SelectionChanged" />
+                <StackPanel x:Name="Mp3Panel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                  <TextBox x:Name="Mp3PathBox" Header="LAME encoder (lame.exe)" Width="480" />
+                  <Button Content="Browse" Click="BrowseMp3_Click" VerticalAlignment="Bottom" />
+                </StackPanel>
+                <StackPanel x:Name="OpusPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                  <TextBox x:Name="OpusPathBox" Header="Opus encoder (opusenc.exe)" Width="480" />
+                  <Button Content="Browse" Click="BrowseOpus_Click" VerticalAlignment="Bottom" />
+                </StackPanel>
+                <TextBox x:Name="TemplateBox" Header="File name template" Width="480" HorizontalAlignment="Left" TextChanged="TemplateBox_TextChanged" />
+                <TextBlock x:Name="TemplatePreview" Style="{StaticResource HintTextStyle}" />
+                <TextBlock Style="{StaticResource HintTextStyle}">Placeholders: {track:00} {title} {artist} {albumartist} {album} {year} {tracktotal}</TextBlock>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBox x:Name="StagingBox" Header="Local staging folder" Width="480" />
+                  <Button Content="Browse" Click="BrowseStaging_Click" VerticalAlignment="Bottom" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Library destination" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="14">
+                <ComboBox x:Name="DestinationCombo" Header="After ripping, copy the album to" MinWidth="320" SelectionChanged="DestinationCombo_SelectionChanged" />
+                <StackPanel x:Name="FolderPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                  <TextBox x:Name="DestinationFolderBox" Header="Folder or network share (for example \\nas\music)" Width="480" />
+                  <Button Content="Browse" Click="BrowseDestination_Click" VerticalAlignment="Bottom" />
+                </StackPanel>
+                <Grid x:Name="NfsPanel" ColumnSpacing="12" RowSpacing="12" Visibility="Collapsed">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition />
+                    <RowDefinition />
+                  </Grid.RowDefinitions>
+                  <TextBox x:Name="NfsServerBox" Header="NFS server" />
+                  <TextBox x:Name="NfsExportBox" Grid.Column="1" Header="Export path" PlaceholderText="/srv/music" />
+                  <TextBox x:Name="NfsMountBox" Grid.Row="1" Header="Windows drive letter" PlaceholderText="Z:\" />
+                  <TextBox x:Name="NfsOptionsBox" Grid.Row="1" Grid.Column="1" Header="Mount options" />
+                  <ToggleSwitch x:Name="AutoMountToggle" Grid.Row="2" Grid.ColumnSpan="2" Header="Mount automatically with Windows Client for NFS" />
+                </Grid>
+                <ToggleSwitch x:Name="KeepLocalToggle" Header="Keep a local copy after copying to the library" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Button Content="Test destination" Click="TestDestination_Click" />
+                  <TextBlock x:Name="DestinationTestText" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="Metadata and updates" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="14">
+                <TextBox x:Name="ContactEmailBox" Header="Contact email for MusicBrainz (optional, sent in the User-Agent as they request)" Width="480" HorizontalAlignment="Left" />
+                <ToggleSwitch x:Name="UpdatesToggle" Header="Check for updates when the app starts" />
+              </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,12,0,0">
+              <Button Style="{StaticResource AccentButtonStyle}" Content="Save settings" Click="SaveSettings_Click" />
+              <TextBlock x:Name="SaveStatusText" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- =========================== ABOUT =========================== -->
+        <ScrollViewer x:Name="AboutPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel MaxWidth="900" Padding="32,16,32,40" Spacing="16">
+            <TextBlock Text="About CD Ripper" Style="{StaticResource TitleTextBlockStyle}" />
+            <InfoBar x:Name="AboutNotice" IsOpen="False" IsClosable="True" />
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="10">
+                <TextBlock Text="What it does" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}"
+                           Text="Reads audio straight from the CD with optional secure re-reads, C2 error pointers and drive offset correction, checks every track against AccurateRip, saves hidden tracks before track 1, reads the cover with the AI provider you choose, matches the release on MusicBrainz, then encodes, tags and copies the album to your library. Batch mode rips a stack of discs one after another." />
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Privacy" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}"
+                           Text="Cover photos leave this PC only when you select Read cover with AI, and are resized and stripped of location data first. Your API key is encrypted for your Windows account. AccurateRip and MusicBrainz lookups send only disc identifiers. There is no analytics or tracking." />
+              </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <TextBlock x:Name="VersionText" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" />
+              <Button Content="Check for updates" Click="CheckUpdates_Click" />
+            </StackPanel>
+            <TextBlock Text="Licensed under GPL-3.0-or-later. Uses the official FLAC encoder and the Windows App SDK." Style="{StaticResource HintTextStyle}" />
           </StackPanel>
         </ScrollViewer>
       </Grid>
-
-      <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="34,26"><StackPanel>
-        <TextBlock Text="Settings" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Your provider, secret and storage destination are never hardcoded." Style="{StaticResource Caption}" Margin="0,0,0,22"/>
-        <Border Style="{StaticResource CardStyle}"><StackPanel>
-          <TextBlock Text="AI vision provider" Style="{StaticResource SectionTitle}"/>
-          <TextBlock Text="Provider"/>
-          <ComboBox x:Name="ProviderCombo" Height="38" Margin="0,4,0,6" SelectionChanged="ProviderCombo_SelectionChanged"/>
-          <TextBlock x:Name="ProviderHintText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="API key (encrypted for this Windows user)"/>
-          <PasswordBox x:Name="ApiKeyBox" Height="38" Margin="0,4,0,12"/>
-          <TextBlock Text="Vision model"/>
-          <ComboBox x:Name="AiModelBox" IsEditable="True" Height="38" Margin="0,4,0,12"/>
-          <TextBlock Text="Base URL (leave blank to use the provider's default)"/>
-          <TextBox x:Name="AiUrlBox" Height="38" Margin="0,4,0,12"/>
-          <WrapPanel><Button Content="Test connection" Width="150" Height="38" Margin="0,0,10,0" Click="TestAi_Click"/><Button x:Name="GetKeyButton" Content="Get an API key" Width="150" Height="38" Click="GetKey_Click"/></WrapPanel>
-          <TextBlock x:Name="AiTestText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-        </StackPanel></Border>
-        <Border Style="{StaticResource CardStyle}"><StackPanel>
-          <TextBlock Text="Ripping" Style="{StaticResource SectionTitle}"/>
-          <TextBlock Text="Local staging folder"/><TextBox x:Name="StagingBox" Height="38" Margin="0,4,0,12"/>
-          <TextBlock Text="File name template"/><TextBox x:Name="FileTemplateBox" Height="38" Margin="0,4,0,4"/>
-          <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12">Placeholders: {track:00} {title} {artist} {albumartist} {album} {year} {tracktotal}</TextBlock>
-          <TextBlock Text="Drive read offset (samples)"/><TextBox x:Name="ReadOffsetBox" Height="38" Width="160" HorizontalAlignment="Left" Margin="0,4,0,4"/>
-          <TextBlock Text="Look up your drive model in the AccurateRip drive offset list. A wrong value makes AccurateRip verification fail." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <CheckBox x:Name="SecureModeBox" Content="Secure mode: read every block twice and re-read on mismatch (slower)" Margin="0,0,0,8"/>
-          <CheckBox x:Name="VerifyArBox" Content="Verify rips against the AccurateRip database" Margin="0,0,0,8"/>
-          <CheckBox x:Name="KeepLocalBox" Content="Keep a local copy after successful NFS export" IsChecked="True"/>
-        </StackPanel></Border>
-        <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="NFS export" Style="{StaticResource SectionTitle}"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions><StackPanel Margin="0,0,10,12"><TextBlock Text="NFS server"/><TextBox x:Name="NfsServerBox" Height="38"/></StackPanel><StackPanel Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Export path"/><TextBox x:Name="NfsExportBox" Height="38"/></StackPanel><StackPanel Grid.Row="1" Margin="0,0,10,12"><TextBlock Text="Windows mount point"/><TextBox x:Name="NfsMountBox" Height="38"/></StackPanel><StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Mount options"/><TextBox x:Name="NfsOptionsBox" Height="38"/></StackPanel></Grid><CheckBox x:Name="AutoMountBox" Content="Mount automatically with Windows Client for NFS" Margin="0,4,0,10"/><WrapPanel><Button Content="Test NFS destination" Width="160" Height="38" Margin="0,0,10,0" Click="TestNfs_Click"/><TextBlock x:Name="NfsTestText" VerticalAlignment="Center" Style="{StaticResource Caption}"/></WrapPanel></StackPanel></Border>
-        <Button Content="Save settings" Width="150" Height="44" HorizontalAlignment="Left" Click="SaveSettings_Click"/><TextBlock x:Name="SaveSettingsText" Foreground="#6EDBB4" Margin="0,10,0,30"/>
-      </StackPanel></ScrollViewer>
-
-      <ScrollViewer x:Name="AboutView" Visibility="Collapsed" Margin="34,26"><StackPanel><TextBlock Text="About CD Ripper" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="A new Windows audio archiving workflow built from scratch." Style="{StaticResource Caption}" Margin="0,0,0,22"/><Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="What it does" Style="{StaticResource SectionTitle}"/><TextBlock Text="Reads CD-DA audio directly from the drive with optional secure re-reads and offset correction, verifies tracks against AccurateRip, uses your chosen vision AI to transcribe the cover, resolves official releases through MusicBrainz, encodes tagged FLAC files and exports a verified album directory to NFS." TextWrapping="Wrap" FontSize="16" LineHeight="26"/></StackPanel></Border><Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Privacy" Style="{StaticResource SectionTitle}"/><TextBlock Text="A cover image leaves the PC only after you click Analyze with AI, and is resized and stripped of location data first. Your API key is protected by Windows DPAPI. AccurateRip lookups send only disc checksums. No analytics are included." TextWrapping="Wrap"/></StackPanel></Border><TextBlock Text="GPL-3.0-or-later • Version 1.0.0" Style="{StaticResource Caption}"/></StackPanel></ScrollViewer>
-    </Grid>
+    </NavigationView>
   </Grid>
-</ui:FluentWindow>
+</Window>

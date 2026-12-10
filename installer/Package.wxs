@@ -1,0 +1,40 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="CD Ripper"
+      Manufacturer="CD Ripper Contributors"
+      Version="$(var.ProductVersion)"
+      UpgradeCode="6F1C9E2A-4B7D-4E21-9C3A-8D5B2F0A7E14"
+      Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of CD Ripper is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.AppPublishDir)Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/MenachemE/CD-Ripper" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="CD Ripper" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="CD Ripper" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="AppShortcut" Name="CD Ripper" Description="Rip, verify and tag audio CDs"
+                  Target="[INSTALLFOLDER]CDRipper.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKLM" Key="Software\CD Ripper" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <!-- Harvests the whole self-contained publish folder (app, .NET runtime, Windows App SDK, FLAC). -->
+      <Files Include="$(var.AppPublishDir)**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

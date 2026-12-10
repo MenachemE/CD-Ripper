@@ -1,0 +1,17 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <!--
+    Builds CD-Ripper-Setup.msi from the published app folder.
+    WiX v7 requires accepting its Open Source Maintenance Fee EULA. Build.ps1 asks you once and then passes
+    -p:AcceptEula=wix7. The fee only applies to organisations with more than US$10,000 annual revenue.
+  -->
+  <PropertyGroup>
+    <OutputName>CD-Ripper-Setup</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <AppPublishDir Condition="'$(AppPublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\app\</AppPublishDir>
+    <AppPublishDir>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(AppPublishDir)'))'))</AppPublishDir>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">2.1.0</ProductVersion>
+    <DefineConstants>AppPublishDir=$(AppPublishDir);ProductVersion=$(ProductVersion)</DefineConstants>
+    <!-- Self-contained app: thousands of runtime files; skip the slow ICE validation of every one. -->
+    <SuppressValidation>true</SuppressValidation>
+  </PropertyGroup>
+</Project>

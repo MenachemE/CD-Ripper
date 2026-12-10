@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Self-checking console app: `dotnet run` exits non-zero if any test fails. No test framework download needed. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\..\src\CDRipper.App\CDRipper.App.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CDRipper.Core\CDRipper.Core.csproj" />
+  </ItemGroup>
 </Project>

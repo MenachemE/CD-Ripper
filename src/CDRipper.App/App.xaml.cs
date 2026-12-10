@@ -1,16 +1,34 @@
-using System.Windows;
+using Microsoft.UI.Xaml;
 
 namespace CDRipper;
 
 public partial class App : Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    private Window? _window;
+
+    public App()
     {
-        base.OnStartup(e);
-        DispatcherUnhandledException += (_, args) =>
+        InitializeComponent();
+        UnhandledException += OnUnhandledException;
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        _window = new MainWindow();
+        _window.Activate();
+    }
+
+    private static void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+    {
+        try
         {
-            MessageBox.Show(args.Exception.Message, "CD Ripper", MessageBoxButton.OK, MessageBoxImage.Error);
-            args.Handled = true;
-        };
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CD Ripper");
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(Path.Combine(folder, "crash.log"), $"{DateTime.Now:u}{Environment.NewLine}{e.Exception}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must never throw.
+        }
     }
 }

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CDRipper.Core/CDRipper.Core.csproj" />
+    <Project Path="src/CDRipper.App/CDRipper.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CDRipper.Tests/CDRipper.Tests.csproj" />
+  </Folder>
+</Solution>
