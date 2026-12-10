@@ -76,7 +76,7 @@
           <TextBlock Text="Ripping" Style="{StaticResource SectionTitle}"/>
           <TextBlock Text="Local staging folder"/><TextBox x:Name="StagingBox" Height="38" Margin="0,4,0,12"/>
           <TextBlock Text="File name template"/><TextBox x:Name="FileTemplateBox" Height="38" Margin="0,4,0,4"/>
-          <TextBlock Text="Placeholders: {}{track:00} {}{title} {}{artist} {}{albumartist} {}{album} {}{year} {}{tracktotal}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12">Placeholders: {track:00} {title} {artist} {albumartist} {album} {year} {tracktotal}</TextBlock>
           <TextBlock Text="Drive read offset (samples)"/><TextBox x:Name="ReadOffsetBox" Height="38" Width="160" HorizontalAlignment="Left" Margin="0,4,0,4"/>
           <TextBlock Text="Look up your drive model in the AccurateRip drive offset list. A wrong value makes AccurateRip verification fail." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
           <CheckBox x:Name="SecureModeBox" Content="Secure mode: read every block twice and re-read on mismatch (slower)" Margin="0,0,0,8"/>
