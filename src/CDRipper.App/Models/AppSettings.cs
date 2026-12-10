@@ -5,15 +5,16 @@ namespace CDRipper.Models;
 
 public sealed class AppSettings
 {
-    public string AiProvider { get; set; } = "OpenAI compatible";
-    public string AiBaseUrl { get; set; } = "https://api.openai.com/v1";
+    public string AiProvider { get; set; } = "OpenAI";
+    /// <summary>Blank means "use the selected provider's default address".</summary>
+    public string AiBaseUrl { get; set; } = "";
     public string AiModel { get; set; } = "gpt-4.1-mini";
     public int AiTimeoutSeconds { get; set; } = 90;
     public string ProtectedApiKey { get; set; } = "";
     [JsonIgnore] public string ApiKey { get; set; } = "";
 
-    public string MusicBrainzBaseUrl { get; set; } = "https://musicbrainz.org";
-    public string CoverArtBaseUrl { get; set; } = "https://coverartarchive.org";
+    public string MusicBrainzBaseUrl { get; set; } = "https://<scrubbed-url-domain>";
+    public string CoverArtBaseUrl { get; set; } = "https://<scrubbed-url-domain>";
     public string ContactEmail { get; set; } = "";
 
     public string NfsServer { get; set; } = "";
