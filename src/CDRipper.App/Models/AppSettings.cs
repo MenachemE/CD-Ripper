@@ -25,4 +25,10 @@ public sealed class AppSettings
     public string LocalStagingFolder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "CD Ripper");
     public bool KeepLocalCopy { get; set; } = true;
     public string OutputFormat { get; set; } = "FLAC";
+
+    public bool SecureMode { get; set; } = true;
+    /// <summary>Drive read offset correction in samples (see the AccurateRip drive offset list).</summary>
+    public int DriveReadOffset { get; set; }
+    public bool VerifyAccurateRip { get; set; } = true;
+    public string FileNameTemplate { get; set; } = "{track:00} - {title}";
 }

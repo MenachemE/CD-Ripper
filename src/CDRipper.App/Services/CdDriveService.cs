@@ -1,21 +1,35 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using Microsoft.Win32.SafeHandles;
 using CDRipper.Models;
-using System.IO;
 
 namespace CDRipper.Services;
+
+public sealed record RipOptions(int ReadOffsetSamples, bool SecureMode);
+
+public sealed class RipStats
+{
+    public Dictionary<int, int> SuspectSectorsByTrack { get; } = [];
+    public int RereadBlocks { get; set; }
+    public int TotalSuspectSectors => SuspectSectorsByTrack.Values.Sum();
+}
+
+public sealed record RipOutput(IReadOnlyList<string> Files, RipStats Stats);
 
 public sealed class CdDriveService
 {
     private const uint IoctlCdromReadToc = 0x00024000, IoctlCdromRawRead = 0x0002403E;
     private const uint GenericRead = 0x80000000, ShareRead = 1, ShareWrite = 2, OpenExisting = 3;
-    private const int RawSectorSize = 2352, CookedSectorSize = 2048, CddaTrackMode = 2;
+    private const int RawSectorSize = 2352, CookedSectorSize = 2048, CddaTrackMode = 2, BytesPerSample = 4;
     private const int DataTrackControlBit = 0x04;
     /// <summary>Gap between the audio session and the data session on an Enhanced CD (lead-out + lead-in + pregap).</summary>
     private const int EnhancedCdSessionGap = 11400;
     private const int SectorsPerRead = 20;
+    private const int CacheBustSectors = 20;
+    private const int MaxSecureRereads = 14;
     private static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(100);
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -60,7 +74,6 @@ public sealed class CdDriveService
         if (trackEntries.All(IsData)) throw new InvalidDataException("This is a data disc, not an audio CD.");
         if (IsData(trackEntries[0])) throw new NotSupportedException("Mixed-mode discs (data track first) are not supported yet.");
 
-        // Enhanced CD: audio tracks first, then a data session. The audio session ends 11400 sectors before the data track.
         var audioEntries = trackEntries.TakeWhile(e => !IsData(e)).ToList();
         if (trackEntries.Skip(audioEntries.Count).Any(e => !IsData(e)))
             throw new NotSupportedException("This disc has audio tracks after a data track, which is not supported yet.");
@@ -88,46 +101,107 @@ public sealed class CdDriveService
         };
     }
 
-    public async Task<IReadOnlyList<string>> RipToWaveAsync(DiscInfo disc, string folder, IProgress<RipProgress>? progress, CancellationToken ct)
+    public async Task<RipOutput> RipToWaveAsync(DiscInfo disc, string folder, RipOptions options, IProgress<RipProgress>? progress, CancellationToken ct)
     {
         Directory.CreateDirectory(folder);
-        return await Task.Run<IReadOnlyList<string>>(() =>
+        return await Task.Run(() =>
         {
             var files = new List<string>();
+            var stats = new RipStats();
             using var handle = Open(disc.DriveLetter);
-            var trackIndex = 0;
+            var index = 0;
             foreach (var track in disc.Tracks)
             {
                 ct.ThrowIfCancellationRequested();
-                trackIndex++;
+                index++;
                 var path = Path.Combine(folder, $"{track.Number:00}.wav");
-                RipTrack(handle, track, path, trackIndex, disc.Tracks.Count, progress, ct);
+                RipTrack(handle, disc, track, options, stats, path, index, disc.Tracks.Count, progress, ct);
                 files.Add(path);
             }
-            return files;
+            return new RipOutput(files, stats);
         }, ct);
     }
 
-    private static void RipTrack(SafeFileHandle handle, DiscTrack track, string path, int index, int count, IProgress<RipProgress>? progress, CancellationToken ct)
+    private static void RipTrack(SafeFileHandle handle, DiscInfo disc, DiscTrack track, RipOptions options, RipStats stats, string path, int index, int count, IProgress<RipProgress>? progress, CancellationToken ct)
     {
+        var totalBytes = (long)track.SectorCount * RawSectorSize;
         using var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-        WriteWaveHeader(output, track.SectorCount * RawSectorSize);
-        var current = track.StartLba;
+        WriteWaveHeader(output, checked((int)totalBytes));
+
+        // Offset correction: shift the read window by the drive's read offset (in samples).
+        var cursor = (long)track.StartLba * RawSectorSize + (long)options.ReadOffsetSamples * BytesPerSample;
+        var remaining = totalBytes;
+        var label = options.SecureMode ? "Securely reading" : "Reading";
         var sinceReport = Stopwatch.StartNew();
-        progress?.Report(new RipProgress(index, count, 0, $"Reading track {track.Number:00}"));
-        while (current < track.EndLba)
+        progress?.Report(new RipProgress(index, count, 0, $"{label} track {track.Number:00}"));
+        while (remaining > 0)
         {
             ct.ThrowIfCancellationRequested();
-            var sectors = Math.Min(SectorsPerRead, track.EndLba - current);
-            output.Write(ReadSectors(handle, current, sectors));
-            current += sectors;
-            if (sinceReport.Elapsed >= ProgressInterval || current >= track.EndLba)
+            var lba = (int)Math.Floor(cursor / (double)RawSectorSize);
+            var within = (int)(cursor - (long)lba * RawSectorSize);
+            var sectors = (int)Math.Min(SectorsPerRead, (within + remaining + RawSectorSize - 1) / RawSectorSize);
+            var data = ReadRange(handle, lba, sectors, disc.LeadOutLba, options.SecureMode, track.Number, stats);
+            var take = (int)Math.Min(remaining, data.Length - within);
+            output.Write(data, within, take);
+            cursor += take;
+            remaining -= take;
+            if (sinceReport.Elapsed >= ProgressInterval || remaining == 0)
             {
-                progress?.Report(new RipProgress(index, count, (current - track.StartLba) * 100d / track.SectorCount, $"Reading track {track.Number:00}"));
+                progress?.Report(new RipProgress(index, count, (totalBytes - remaining) * 100d / totalBytes, $"{label} track {track.Number:00}"));
                 sinceReport.Restart();
             }
         }
         output.Flush(true);
+    }
+
+    /// <summary>Reads a sector range; sectors outside the audio area (offset overreach) are returned as silence.</summary>
+    private static byte[] ReadRange(SafeFileHandle handle, int lba, int sectors, int leadOut, bool secure, int trackNumber, RipStats stats)
+    {
+        var result = new byte[sectors * RawSectorSize];
+        var first = Math.Max(lba, 0);
+        var end = Math.Min(lba + sectors, leadOut);
+        if (end <= first) return result;
+        var data = secure ? ReadSecure(handle, first, end - first, leadOut, trackNumber, stats) : ReadSectors(handle, first, end - first);
+        Buffer.BlockCopy(data, 0, result, (first - lba) * RawSectorSize, data.Length);
+        return result;
+    }
+
+    private static byte[] ReadSecure(SafeFileHandle handle, int lba, int sectors, int leadOut, int trackNumber, RipStats stats)
+    {
+        var firstRead = ReadSectors(handle, lba, sectors);
+        BustCache(handle, lba, leadOut);
+        var secondRead = ReadSectors(handle, lba, sectors);
+        if (firstRead.AsSpan().SequenceEqual(secondRead)) return firstRead;
+
+        stats.RereadBlocks++;
+        var seen = new Dictionary<string, (byte[] Data, int Count)>();
+        void Record(byte[] data)
+        {
+            var key = Convert.ToBase64String(SHA256.HashData(data));
+            seen[key] = seen.TryGetValue(key, out var existing) ? (existing.Data, existing.Count + 1) : (data, 1);
+        }
+        Record(firstRead);
+        Record(secondRead);
+        for (var attempt = 0; attempt < MaxSecureRereads; attempt++)
+        {
+            BustCache(handle, lba, leadOut);
+            Record(ReadSectors(handle, lba, sectors));
+            var best = seen.Values.MaxBy(v => v.Count);
+            if (best.Count >= 2) return best.Data;
+        }
+
+        stats.SuspectSectorsByTrack[trackNumber] = stats.SuspectSectorsByTrack.GetValueOrDefault(trackNumber) + sectors;
+        return seen.Values.MaxBy(v => v.Count).Data;
+    }
+
+    /// <summary>Best effort: read a distant area so the next read comes from the disc rather than the drive's cache.</summary>
+    private static void BustCache(SafeFileHandle handle, int lba, int leadOut)
+    {
+        var far = lba > leadOut / 2 ? 0 : Math.Max(0, leadOut - CacheBustSectors);
+        var length = Math.Min(CacheBustSectors, leadOut - far);
+        if (length <= 0) return;
+        try { ReadSectors(handle, far, length); }
+        catch (Win32Exception) { }
     }
 
     private static byte[] ReadSectors(SafeFileHandle handle, int lba, int sectors)

@@ -20,6 +20,7 @@ public partial class MainWindow : FluentWindow
     private readonly CdDriveService _cd = new();
     private readonly FlacEncoderService _flac = new();
     private readonly NfsExportService _nfs = new();
+    private readonly AccurateRipService _accurateRip = new();
     private AppSettings _settings = new();
     private AlbumMetadata? _aiMetadata;
     private AlbumMetadata? _officialMetadata;
@@ -45,8 +46,32 @@ public partial class MainWindow : FluentWindow
         LoadSettingsControls();
         RefreshDrives();
         ShowRip();
+        _ = CleanupStaleRawFoldersAsync();
         if (_settingsStore.LoadWarning is { } warning)
             global::System.Windows.MessageBox.Show(warning, "CD Ripper settings", global::System.Windows.MessageBoxButton.OK, global::System.Windows.MessageBoxImage.Warning);
+    }
+
+    /// <summary>Removes temporary WAV folders left behind by a crashed or cancelled rip.</summary>
+    private async Task CleanupStaleRawFoldersAsync()
+    {
+        var root = _settings.LocalStagingFolder;
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return;
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var dir in Directory.EnumerateDirectories(root, ".raw", SearchOption.AllDirectories).ToList())
+                {
+                    try { Directory.Delete(dir, true); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            });
+        }
+        catch (Exception)
+        {
+            // Cleanup is best effort and must never block startup.
+        }
     }
 
     private void RipNav_Click(object sender, RoutedEventArgs e) => ShowRip();
@@ -76,7 +101,6 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception)
         {
-            // Preview not possible (e.g. HEIC without codec); the AI can still receive the file.
             CoverPreview.Source = null;
             CoverPlaceholder.Visibility = Visibility.Visible;
         }
@@ -227,37 +251,76 @@ public partial class MainWindow : FluentWindow
             var albumFolder = Path.Combine(_settings.LocalStagingFolder, PathSafety.Segment(_current.Artist), PathSafety.Segment(_current.Album) + "-" + stamp);
             var raw = Path.Combine(albumFolder, ".raw");
             Directory.CreateDirectory(albumFolder);
+
+            var options = new RipOptions(_settings.DriveReadOffset, _settings.SecureMode);
             RipStatusText.Text = "Reading audio from the CD…";
-            var waves = await _cd.RipToWaveAsync(_disc, raw, progress, token);
+            var rip = await _cd.RipToWaveAsync(_disc, raw, options, progress, token);
+
+            AccurateRipResult? accurateRip = null;
+            if (_settings.VerifyAccurateRip)
+            {
+                RipStatusText.Text = "Checking the rip against the AccurateRip database…";
+                accurateRip = await _accurateRip.VerifyAsync(_disc, rip.Files, token);
+            }
+            ApplyVerification(accurateRip, rip.Stats);
+
             IReadOnlyList<string> outputFiles;
             if (_settings.OutputFormat.Equals("FLAC", StringComparison.OrdinalIgnoreCase))
             {
-                outputFiles = await _flac.EncodeAsync(waves, _current, albumFolder, progress, token);
+                outputFiles = await _flac.EncodeAsync(rip.Files, _current, albumFolder, _settings.FileNameTemplate, progress, token);
             }
             else
             {
                 var moved = new List<string>();
-                foreach (var wave in waves)
+                for (var i = 0; i < rip.Files.Count; i++)
                 {
-                    var destination = Path.Combine(albumFolder, Path.GetFileName(wave));
-                    File.Move(wave, destination);
+                    var track = _current.Tracks.FirstOrDefault(t => t.Number == i + 1) ?? new TrackMetadata { Number = i + 1, Title = $"Track {i + 1:00}" };
+                    var destination = Path.Combine(albumFolder, FileNamer.Format(_settings.FileNameTemplate, _current, track, rip.Files.Count) + ".wav");
+                    File.Move(rip.Files[i], destination, overwrite: false);
                     moved.Add(destination);
                 }
                 outputFiles = moved;
             }
             Directory.Delete(raw, true);
-            if (File.Exists(_current.CoverPath)) File.Copy(_current.CoverPath, Path.Combine(albumFolder, "cover" + Path.GetExtension(_current.CoverPath)), true);
+
+            if (File.Exists(_current.CoverPath))
+            {
+                var extension = Path.GetExtension(_current.CoverPath);
+                File.Copy(_current.CoverPath, Path.Combine(albumFolder, "cover" + extension), true);
+                if (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) || extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
+                    File.Copy(_current.CoverPath, Path.Combine(albumFolder, "folder.jpg"), true);
+            }
+            RipLogWriter.WriteLog(albumFolder, _disc, _current, options, rip.Stats, accurateRip, outputFiles);
+            RipLogWriter.WriteCue(albumFolder, _current, outputFiles);
             await File.WriteAllTextAsync(Path.Combine(albumFolder, "album.json"), JsonSerializer.Serialize(_current, new JsonSerializerOptions { WriteIndented = true }), token);
-            RipStatusText.Text = "Exporting the verified album to NFS…";
+
+            RipStatusText.Text = "Exporting the album to NFS…";
             var remote = await _nfs.ExportAsync(albumFolder, _current, _settings, progress, token);
             if (!_settings.KeepLocalCopy) Directory.Delete(albumFolder, true);
             RipProgress.Value = 100;
-            RipStatusText.Text = $"Complete — {outputFiles.Count} tracks exported to {remote}";
-            global::System.Windows.MessageBox.Show($"The album was ripped successfully.{Environment.NewLine}{Environment.NewLine}NFS destination:{Environment.NewLine}{remote}", "CD Ripper complete", global::System.Windows.MessageBoxButton.OK, global::System.Windows.MessageBoxImage.Information);
+            var verification = accurateRip?.Message ?? "AccurateRip verification is turned off.";
+            if (rip.Stats.TotalSuspectSectors > 0) verification += $" {rip.Stats.TotalSuspectSectors} sectors could not be read consistently; see rip.log.";
+            RipStatusText.Text = $"Complete — {outputFiles.Count} tracks exported to {remote}. {verification}";
+            global::System.Windows.MessageBox.Show($"The album was ripped.{Environment.NewLine}{Environment.NewLine}{verification}{Environment.NewLine}{Environment.NewLine}NFS destination:{Environment.NewLine}{remote}", "CD Ripper complete", global::System.Windows.MessageBoxButton.OK, global::System.Windows.MessageBoxImage.Information);
         }
-        catch (OperationCanceledException) { RipStatusText.Text = "Operation cancelled. Partial local staging files were kept for inspection."; }
+        catch (OperationCanceledException) { RipStatusText.Text = "Operation cancelled. Temporary files will be cleaned up next time the app starts."; }
         catch (Exception ex) { ShowError("The rip did not complete", ex); RipStatusText.Text = "Stopped safely. No incomplete final NFS album was left behind."; }
         finally { SetBusy(false); }
+    }
+
+    private void ApplyVerification(AccurateRipResult? accurateRip, RipStats stats)
+    {
+        foreach (var track in _tracks)
+        {
+            var parts = new List<string>();
+            var result = accurateRip?.Tracks.FirstOrDefault(t => t.TrackNumber == track.Number);
+            if (result is not null)
+                parts.Add(result.Matched ? $"✓ AccurateRip ({result.Confidence})" : accurateRip!.DiscFound ? "✗ No AccurateRip match" : "Not in AccurateRip");
+            if (stats.SuspectSectorsByTrack.TryGetValue(track.Number, out var suspect) && suspect > 0) parts.Add($"⚠ {suspect} suspect sectors");
+            else if (_settings.SecureMode) parts.Add("Secure read OK");
+            track.Verification = string.Join(" · ", parts);
+        }
+        TracksGrid.Items.Refresh();
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => _operation?.Cancel();
@@ -275,6 +338,10 @@ public partial class MainWindow : FluentWindow
         AutoMountBox.IsChecked = _settings.AutoMountNfs;
         StagingBox.Text = _settings.LocalStagingFolder;
         KeepLocalBox.IsChecked = _settings.KeepLocalCopy;
+        FileTemplateBox.Text = _settings.FileNameTemplate;
+        ReadOffsetBox.Text = _settings.DriveReadOffset.ToString();
+        SecureModeBox.IsChecked = _settings.SecureMode;
+        VerifyArBox.IsChecked = _settings.VerifyAccurateRip;
     }
 
     private void ReadSettingsControls()
@@ -290,6 +357,12 @@ public partial class MainWindow : FluentWindow
         _settings.AutoMountNfs = AutoMountBox.IsChecked == true;
         _settings.LocalStagingFolder = StagingBox.Text.Trim();
         _settings.KeepLocalCopy = KeepLocalBox.IsChecked == true;
+        _settings.FileNameTemplate = string.IsNullOrWhiteSpace(FileTemplateBox.Text) ? FileNamer.DefaultTemplate : FileTemplateBox.Text.Trim();
+        if (!int.TryParse(ReadOffsetBox.Text.Trim(), out var offset) || offset < -3000 || offset > 3000)
+            throw new InvalidOperationException("The drive read offset must be a whole number between -3000 and 3000.");
+        _settings.DriveReadOffset = offset;
+        _settings.SecureMode = SecureModeBox.IsChecked == true;
+        _settings.VerifyAccurateRip = VerifyArBox.IsChecked == true;
     }
 
     private void SaveSettings_Click(object sender, RoutedEventArgs e)
@@ -306,7 +379,8 @@ public partial class MainWindow : FluentWindow
 
     private async void TestAi_Click(object sender, RoutedEventArgs e)
     {
-        ReadSettingsControls();
+        try { ReadSettingsControls(); }
+        catch (Exception ex) { AiTestText.Text = "✗ " + ex.Message; return; }
         AiTestText.Text = "Testing…";
         var result = await _ai.TestConnectionAsync(_settings, CancellationToken.None);
         AiTestText.Text = (result.Success ? "✓ " : "✗ ") + result.Message;

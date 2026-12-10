@@ -33,8 +33,9 @@ jobs:
       - name: Build app
         run: dotnet build src/CDRipper.App/CDRipper.App.csproj -c Release --no-restore
 
-      - name: Build and run tests
-        run: dotnet test tests/CDRipper.Tests/CDRipper.Tests.csproj -c Release --no-restore --verbosity normal
+      # The test project is a self-checking console app; a non-zero exit code fails the build.
+      - name: Run self-tests
+        run: dotnet run --project tests/CDRipper.Tests/CDRipper.Tests.csproj -c Release --no-restore
 
       - name: Build installer
         if: success() && hashFiles('installer/**') != ''
