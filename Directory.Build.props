@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Company>CD Ripper Contributors</Company>
+    <Product>CD Ripper</Product>
+    <Authors>CD Ripper Contributors</Authors>
+    <Copyright>Copyright © 2026 CD Ripper Contributors</Copyright>
+    <RepositoryUrl>https://github.com/MenachemErps/CD_Ripper</RepositoryUrl>
+    <ContinuousIntegrationBuild>false</ContinuousIntegrationBuild>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

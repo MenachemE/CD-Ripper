@@ -1,0 +1,69 @@
+<ui:FluentWindow x:Class="CDRipper.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="CD Ripper" Width="1180" Height="780" MinWidth="980" MinHeight="680"
+    WindowStartupLocation="CenterScreen" Loaded="Window_Loaded">
+  <Grid Background="#10131A">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Background="#141925" BorderBrush="#273044" BorderThickness="0,0,1,0">
+      <Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Margin="4,12,4,36"><Border Width="52" Height="52" CornerRadius="16" Background="#7657FF" HorizontalAlignment="Left"><TextBlock Text="♫" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="CD Ripper" FontSize="25" FontWeight="SemiBold" Margin="0,14,0,4"/><TextBlock Text="AI-assisted audio archiving" Style="{StaticResource Caption}"/></StackPanel>
+        <StackPanel Grid.Row="1">
+          <Button x:Name="RipNav" Content="  Rip a CD" Height="48" Margin="0,0,0,8" HorizontalContentAlignment="Left" Click="RipNav_Click"/>
+          <Button x:Name="SettingsNav" Content="  Settings" Height="48" Margin="0,0,0,8" HorizontalContentAlignment="Left" Click="SettingsNav_Click"/>
+          <Button x:Name="AboutNav" Content="  About" Height="48" HorizontalContentAlignment="Left" Click="AboutNav_Click"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2"><TextBlock Text="LOCAL • PRIVATE • YOUR CONFIG" FontSize="10" Foreground="#7F8BA3"/><TextBlock Text="Version 1.0.0" Margin="0,5,0,0" Style="{StaticResource Caption}"/></StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Column="1">
+      <Grid x:Name="RipView" Margin="34,26">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel><StackPanel><TextBlock Text="Rip a CD" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Photo first, then insert the disc. The app guides every step." Style="{StaticResource Caption}"/></StackPanel><Button Content="Cancel" Width="96" Height="36" HorizontalAlignment="Right" Click="Cancel_Click"/></DockPanel>
+        <Grid Grid.Row="1" Margin="0,22,0,20"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0"><TextBlock Text="1  COVER PHOTO" Foreground="#A98BFF" FontWeight="SemiBold"/><Border Height="3" Background="#7657FF" Margin="0,8,8,0"/></StackPanel>
+          <StackPanel Grid.Column="1"><TextBlock Text="2  AI METADATA" Foreground="#A9B4C7" FontWeight="SemiBold"/><Border Height="3" Background="#344056" Margin="0,8,8,0"/></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Text="3  INSERT + REVIEW" Foreground="#A9B4C7" FontWeight="SemiBold"/><Border Height="3" Background="#344056" Margin="0,8,8,0"/></StackPanel>
+          <StackPanel Grid.Column="3"><TextBlock Text="4  RIP + EXPORT" Foreground="#A9B4C7" FontWeight="SemiBold"/><Border Height="3" Background="#344056" Margin="0,8,0,0"/></StackPanel>
+        </Grid>
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{StaticResource CardStyle}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border Width="220" Height="220" CornerRadius="16" Background="#0B0E14" ClipToBounds="True"><Grid><Image x:Name="CoverPreview" Stretch="UniformToFill"/><TextBlock x:Name="CoverPlaceholder" Text="Cover photo" Foreground="#6F7C94" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border>
+              <StackPanel Grid.Column="1" Margin="26,0,0,0"><TextBlock Text="Start with the cover" Style="{StaticResource SectionTitle}"/><TextBlock Text="Before inserting the CD, photograph the front cover or choose an existing image. The image is sent only when you click Analyze." Style="{StaticResource Caption}" Margin="0,0,0,18"/>
+                <WrapPanel><Button Content="Choose photo" Width="130" Height="42" Margin="0,0,10,10" Click="ChoosePhoto_Click"/><Button Content="Open Camera" Width="130" Height="42" Margin="0,0,10,10" Click="OpenCamera_Click"/><Button x:Name="AnalyzeButton" Content="Analyze with AI" Width="150" Height="42" Margin="0,0,0,10" Click="Analyze_Click"/></WrapPanel>
+                <TextBlock x:Name="PhotoPathText" Text="No photo selected" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}"/><TextBlock x:Name="AiStatusText" Margin="0,12,0,0" Foreground="#6EDBB4" TextWrapping="Wrap"/>
+              </StackPanel></Grid></Border>
+
+            <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Insert and read the disc" Style="{StaticResource SectionTitle}"/><TextBlock Text="After the cover has been captured, insert the audio CD. Official disc metadata is preferred; AI text fills only missing fields." Style="{StaticResource Caption}" Margin="0,0,0,14"/>
+              <WrapPanel><ComboBox x:Name="DriveCombo" Width="120" Height="40" Margin="0,0,10,10"/><Button Content="Refresh drives" Width="125" Height="40" Margin="0,0,10,10" Click="RefreshDrives_Click"/><Button x:Name="ReadDiscButton" Content="Read disc + match" Width="160" Height="40" Margin="0,0,0,10" Click="ReadDisc_Click"/></WrapPanel><TextBlock x:Name="DiscStatusText" Style="{StaticResource Caption}"/>
+            </StackPanel></Border>
+
+            <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Review album details" Style="{StaticResource SectionTitle}"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                <StackPanel Margin="0,0,10,12"><TextBlock Text="Artist"/><TextBox x:Name="ArtistBox" Height="38"/></StackPanel><StackPanel Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Album"/><TextBox x:Name="AlbumBox" Height="38"/></StackPanel>
+                <StackPanel Grid.Row="1" Margin="0,0,10,12"><TextBlock Text="Date"/><TextBox x:Name="DateBox" Height="38"/></StackPanel><StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Label"/><TextBox x:Name="LabelBox" Height="38"/></StackPanel>
+                <StackPanel Grid.Row="2" Margin="0,0,10,12"><TextBlock Text="Catalog number"/><TextBox x:Name="CatalogBox" Height="38"/></StackPanel><StackPanel Grid.Row="2" Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Barcode"/><TextBox x:Name="BarcodeBox" Height="38"/></StackPanel>
+              </Grid>
+              <DataGrid x:Name="TracksGrid" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column" MinHeight="140" MaxHeight="280" Margin="0,8,0,14"><DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding Number}" Width="52" IsReadOnly="True"/><DataGridTextColumn Header="Title" Binding="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Width="*"/><DataGridTextColumn Header="Artist" Binding="{Binding Artist, UpdateSourceTrigger=PropertyChanged}" Width="220"/><DataGridTextColumn Header="Length" Binding="{Binding Duration}" Width="90" IsReadOnly="True"/></DataGrid.Columns></DataGrid>
+              <TextBlock x:Name="MetadataSourceText" Style="{StaticResource Caption}"/>
+            </StackPanel></Border>
+
+            <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Rip, tag and export" Style="{StaticResource SectionTitle}"/><TextBlock Text="Tracks are read to a local staging folder, encoded and tagged, then copied to NFS through a verified temporary directory." Style="{StaticResource Caption}" Margin="0,0,0,14"/><ProgressBar x:Name="RipProgress" Height="12" Minimum="0" Maximum="100"/><TextBlock x:Name="RipStatusText" Margin="0,10,0,12" Text="Ready when the disc and metadata are loaded." Style="{StaticResource Caption}"/><Button x:Name="StartRipButton" Content="Start secure rip" Width="180" Height="46" HorizontalAlignment="Left" Click="StartRip_Click"/></StackPanel></Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+
+      <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="34,26"><StackPanel>
+        <TextBlock Text="Settings" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Your provider, secret and storage destination are never hardcoded." Style="{StaticResource Caption}" Margin="0,0,0,22"/>
+        <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="AI vision provider" Style="{StaticResource SectionTitle}"/><TextBlock Text="Provider"/><ComboBox x:Name="ProviderCombo" Height="38" Margin="0,4,0,12" SelectionChanged="ProviderCombo_SelectionChanged"><ComboBoxItem Content="OpenAI compatible"/><ComboBoxItem Content="Anthropic"/><ComboBoxItem Content="Gemini"/></ComboBox><TextBlock Text="Base URL"/><TextBox x:Name="AiUrlBox" Height="38" Margin="0,4,0,12"/><TextBlock Text="Vision model"/><TextBox x:Name="AiModelBox" Height="38" Margin="0,4,0,12"/><TextBlock Text="API key (encrypted for this Windows user)"/><PasswordBox x:Name="ApiKeyBox" Height="38" Margin="0,4,0,0"/></StackPanel></Border>
+        <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="NFS export" Style="{StaticResource SectionTitle}"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions><StackPanel Margin="0,0,10,12"><TextBlock Text="NFS server"/><TextBox x:Name="NfsServerBox" Height="38"/></StackPanel><StackPanel Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Export path"/><TextBox x:Name="NfsExportBox" Height="38"/></StackPanel><StackPanel Grid.Row="1" Margin="0,0,10,12"><TextBlock Text="Windows mount point"/><TextBox x:Name="NfsMountBox" Height="38"/></StackPanel><StackPanel Grid.Row="1" Grid.Column="1" Margin="10,0,0,12"><TextBlock Text="Mount options"/><TextBox x:Name="NfsOptionsBox" Height="38"/></StackPanel></Grid><CheckBox x:Name="AutoMountBox" Content="Mount automatically with Windows Client for NFS" Margin="0,4,0,10"/><WrapPanel><Button Content="Test NFS destination" Width="160" Height="38" Margin="0,0,10,0" Click="TestNfs_Click"/><TextBlock x:Name="NfsTestText" VerticalAlignment="Center" Style="{StaticResource Caption}"/></WrapPanel></StackPanel></Border>
+        <Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Ripping" Style="{StaticResource SectionTitle}"/><TextBlock Text="Local staging folder"/><TextBox x:Name="StagingBox" Height="38" Margin="0,4,0,12"/><CheckBox x:Name="KeepLocalBox" Content="Keep a local copy after successful NFS export" IsChecked="True"/></StackPanel></Border>
+        <Button Content="Save settings" Width="150" Height="44" HorizontalAlignment="Left" Click="SaveSettings_Click"/><TextBlock x:Name="SaveSettingsText" Foreground="#6EDBB4" Margin="0,10,0,30"/>
+      </StackPanel></ScrollViewer>
+
+      <ScrollViewer x:Name="AboutView" Visibility="Collapsed" Margin="34,26"><StackPanel><TextBlock Text="About CD Ripper" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="A new Windows audio archiving workflow built from scratch." Style="{StaticResource Caption}" Margin="0,0,0,22"/><Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="What it does" Style="{StaticResource SectionTitle}"/><TextBlock Text="Reads CD-DA audio directly from the drive, uses your chosen vision AI to transcribe the cover, resolves official releases through MusicBrainz, downloads cover art, encodes tagged FLAC files and exports a verified album directory to NFS." TextWrapping="Wrap" FontSize="16" LineHeight="26"/><TextBlock Text="The interface uses the WPF-UI Fluent framework. The installed application is self-contained and includes the official FLAC encoder." Style="{StaticResource Caption}" Margin="0,16,0,0"/></StackPanel></Border><Border Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="Privacy" Style="{StaticResource SectionTitle}"/><TextBlock Text="A cover image leaves the PC only after you click Analyze with AI. Your API key is protected by Windows DPAPI. No analytics are included." TextWrapping="Wrap"/></StackPanel></Border><TextBlock Text="GPL-3.0-or-later • Version 1.0.0" Style="{StaticResource Caption}"/></StackPanel></ScrollViewer>
+    </Grid>
+  </Grid>
+</ui:FluentWindow>

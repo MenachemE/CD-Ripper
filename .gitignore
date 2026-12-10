@@ -1,0 +1,28 @@
+# Build outputs
+bin/
+obj/
+**/*.exe
+**/*.dll
+**/*.pdb
+**/*.runtimeconfig.json
+**/*.deps.json
+
+# Artifacts and installers
+artifacts/
+installer/
+
+# OS-specific
+*.suo
+*.user
+*.sln*
+
+# OSMF EULA marker
+.wix
+
+# IDE settings
+.vscode/
+.idea/
+
+# OS-specific
+Thumbs.db
+*.tmp

@@ -1,0 +1,2 @@
+FLAC 1.5.0 Windows x64 tool set prepared with all adjacent runtime DLLs.
+Archive SHA-256: 53f1500f0d6e7c61379d7fee50d4a9f7f504c650009506d9ba015530d76c0dde

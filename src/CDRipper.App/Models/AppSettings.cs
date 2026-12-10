@@ -1,0 +1,27 @@
+using System.Text.Json.Serialization;
+using System.IO;
+
+namespace CDRipper.Models;
+
+public sealed class AppSettings
+{
+    public string AiProvider { get; set; } = "OpenAI compatible";
+    public string AiBaseUrl { get; set; } = "https://api.openai.com/v1";
+    public string AiModel { get; set; } = "gpt-4.1-mini";
+    public int AiTimeoutSeconds { get; set; } = 90;
+    public string ProtectedApiKey { get; set; } = "";
+    [JsonIgnore] public string ApiKey { get; set; } = "";
+
+    public string MusicBrainzBaseUrl { get; set; } = "https://musicbrainz.org";
+    public string CoverArtBaseUrl { get; set; } = "https://coverartarchive.org";
+    public string ContactEmail { get; set; } = "";
+
+    public string NfsServer { get; set; } = "";
+    public string NfsExport { get; set; } = "";
+    public string NfsMountPoint { get; set; } = @"Z:\";
+    public string NfsMountOptions { get; set; } = "anon";
+    public bool AutoMountNfs { get; set; }
+    public string LocalStagingFolder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "CD Ripper");
+    public bool KeepLocalCopy { get; set; } = true;
+    public string OutputFormat { get; set; } = "FLAC";
+}
