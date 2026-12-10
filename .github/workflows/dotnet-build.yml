@@ -16,6 +16,9 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - uses: actions/checkout@v4
@@ -26,16 +29,42 @@ jobs:
           global-json-file: global.json
 
       - name: Restore
+        shell: pwsh
         run: |
-          dotnet restore src/CDRipper.App/CDRipper.App.csproj
-          dotnet restore tests/CDRipper.Tests/CDRipper.Tests.csproj
+          dotnet restore src/CDRipper.App/CDRipper.App.csproj 2>&1 | Tee-Object -FilePath restore-app.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet restore tests/CDRipper.Tests/CDRipper.Tests.csproj 2>&1 | Tee-Object -FilePath restore-tests.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build app
-        run: dotnet build src/CDRipper.App/CDRipper.App.csproj -c Release --no-restore
+        shell: pwsh
+        run: |
+          dotnet build src/CDRipper.App/CDRipper.App.csproj -c Release --no-restore -clp:NoSummary 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # The test project is a self-checking console app; a non-zero exit code fails the build.
       - name: Run self-tests
-        run: dotnet run --project tests/CDRipper.Tests/CDRipper.Tests.csproj -c Release --no-restore
+        shell: pwsh
+        run: |
+          dotnet run --project tests/CDRipper.Tests/CDRipper.Tests.csproj -c Release --no-restore 2>&1 | Tee-Object -FilePath tests.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Report failure on the pull request
+        if: failure() && github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $lines = @()
+          foreach ($log in 'restore-app.log','restore-tests.log','build.log','tests.log') {
+            if (Test-Path $log) {
+              $lines += Get-Content $log | Where-Object { $_ -match '(error|FAIL|failed|Unhandled)' -and $_ -notmatch 'warning' } | Select-Object -Unique
+            }
+          }
+          if ($lines.Count -eq 0) { $lines = @('No error lines captured; the failure happened before restore/build (e.g. SDK setup).') }
+          $body = "### CI failure (run ${{ github.run_id }}, commit ${{ github.event.pull_request.head.sha }})`n``````n" + (($lines | Select-Object -First 60) -join "`n") + "`n``````"
+          Set-Content -Path comment.md -Value $body
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file comment.md
 
       - name: Build installer
         if: success() && hashFiles('installer/**') != ''
